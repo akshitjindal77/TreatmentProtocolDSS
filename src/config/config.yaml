@@ -1,0 +1,19 @@
+random_seed: 42
+
+forecast:
+  horizon_years: 3
+  model: "linear_regression"     # only LR implemented below, easy to extend
+  target: "patients_per_year"    # what we predict from historical_demand.csv
+  features: ["year", "acuity_index", "cost_index"]
+
+prescriptive:
+  solver: "pulp"                 # uses PuLP
+  scenarios:
+    baseline: 1.00
+    pessimistic: 0.85
+    optimistic: 1.15
+
+paths:
+  protocols_csv: "data/sample/protocols.csv"
+  cost_capacity_csv: "data/sample/cost_capacity.csv"
+  historical_csv: "data/sample/historical_demand.csv"
