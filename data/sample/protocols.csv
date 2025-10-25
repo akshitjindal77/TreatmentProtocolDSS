@@ -1,0 +1,9 @@
+protocol_id,name,condition,efficacy_rate,adverse_event_rate,cost_per_patient,staff_hours_per_patient,bed_days_per_patient,training_hours_initial,equipment_cost_annual,patients_per_year,availability_score,evidence_level
+P1,Protocol Alpha,Condition A,0.82,0.06,4200,5.0,0.5,80,35000,1200,0.8,4
+P2,Protocol Beta,Condition A,0.88,0.08,5400,6.5,0.7,60,20000,1200,0.7,5
+P3,Protocol Gamma,Condition B,0.75,0.04,3000,4.0,0.3,40,10000,900,0.9,3
+P4,Protocol Delta,Condition B,0.79,0.05,3600,4.5,0.4,120,50000,900,0.6,4
+P5,Protocol Epsilon,Condition C,0.70,0.03,2600,3.0,0.2,30,0,700,0.95,2
+P6,Protocol Zeta,Condition C,0.84,0.09,6200,7.0,0.9,100,60000,700,0.5,5
+P7,Protocol Eta,Condition D,0.77,0.07,3800,4.2,0.4,50,15000,600,0.85,3
+P8,Protocol Theta,Condition D,0.81,0.06,4500,5.8,0.6,70,25000,600,0.75,4
