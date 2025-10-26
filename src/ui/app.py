@@ -39,7 +39,7 @@ def load_default_data():
 protocols_df, cost_df = load_default_data()
 cost_params = cost_capacity_to_dict(cost_df)
 
-st.title("🏥 Treatment Protocol DSS – Assignment 2")
+st.title("Treatment Protocol DSS – Assignment 2")
 
 tabs = st.tabs(["A1 – Rank & Feasibility", "A2 – Forecast", "A2 – Optimize"])
 
