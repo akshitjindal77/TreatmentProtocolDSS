@@ -1,4 +1,5 @@
-# 🧑‍💻 User Guide – Treatment Protocol DSS
+#  User Guide – Treatment Protocol DSS (Assignment 2: Forecasting & Optimization)
+
 
 ## 1. Setup (Windows)
 
@@ -9,8 +10,8 @@
 ### Installation
 Clone the repository and set up your virtual environment:
 
-git clone <your-gitlab-repo-url>
-cd assignment1
+git clone https://sc-gitlab.ufv.ca/202509cis480on1/ak04/assignment2.git
+cd assignment2
 py -3.12 -m venv .venv
 source .venv/Scripts/activate  # Git Bash
 # OR .\.venv\Scripts\Activate   # PowerShell
@@ -20,7 +21,7 @@ pip install -r requirements.txt
 ### 2. Launching the App
 Run the Streamlit application:
 
-streamlit run src/ui/app.py
+python -m streamlit run src/ui/app.py
 After a few seconds, Streamlit will display:
 
 Local URL: http://localhost:8501
@@ -29,65 +30,79 @@ Click the Local URL (or copy-paste it into your browser) to open the app.
 
 ## 3. Using the App
 
-### Step 1: Load Data
-By default, the app loads:
+### Interface Overview
 
-- `data/sample/protocols.csv`
-- `data/sample/cost_capacity.csv`
+The DSS application has three tabs:
 
-Optionally, upload your own CSVs with the same column structure to analyze real or custom scenarios.
+1. **Evaluate Protocols (Tab 1):** Weighted scoring of treatment protocols.
+2. **Forecast Demand (Tab 2):** Predicts future patient demand using historical data.
+3. **Optimize Resources (Tab 3):** Allocates resources optimally using Linear Programming.
 
+### Tab 1: Evaluate Protocols
+This section implements the **multi-criteria decision model (MCDM)**.
+
+1. Load the default datasets:
+   - `protocols.csv`
+   - `cost_capacity.csv`
+2. Adjust weights using sliders.
+3. Modify budget and capacity constraints.
+4. Click **Run Analysis** to generate results.
+
+Outputs include:
+- Top protocols ranked by score
+- Feasible protocols within constraints
+- Bar and bubble charts comparing scores
 ---
 
-### Step 2: Adjust Weights
-Use sliders to set importance for:
+### Tab 2: Forecast Demand
 
-- **Efficacy rate**
-- **Adverse event rate**
-- **Cost per patient**
-- **Staff hours per patient**
-- **Bed days per patient**
-- **Availability score**
-- **Evidence level**
+This tab trains a **Linear Regression** model using historical data from 1980 – 2024.
 
-> **Note:** Weights are automatically normalized so they always sum to 1.
+1. Load or preview the dataset `historical_demand.csv`.
+2. Click **Run Forecast**.
+3. Review displayed metrics:
+   - R² – Goodness of fit  
+   - RMSE – Prediction error
+4. Examine visual outputs:
+   - Historical vs. predicted trend line  
+   - Test vs. predicted comparison table  
+   - 3-year forecast table (2025–2027)
 
+**Tips:**
+- The “Run Forecast” button retrains the model.
+- You can upload your own CSV with the same structure to test custom data.
 ---
+### Tab 3: Optimize Resources
 
-### Step 3: Adjust Constraints
-Enter:
+This tab uses **Linear Programming (PuLP)** to recommend how resources should be allocated given the forecasted demand.
 
-- **Annual Budget**
-- **Annual Staff-Hours Capacity**
-- **Annual Bed-Days Capacity**
-- **Cost per Staff Hour**
-- **Cost per Bed-Day**
+1. Select a **scenario**:
+   - Baseline, Optimistic, or Pessimistic.
+2. Enter or confirm:
+   - Annual budget, staff-hour cost, bed-day cost.
+3. Click **Run Optimization**.
+4. Review results:
+   - Allocation table by protocol
+   - Key performance indicators (KPIs): total cost, budget utilization %, staff/bed usage
+   - Charts:
+     - Bar chart – patients allocated per protocol  
+     - Donut – budget usage  
+     - Resource utilization bars
 
----
-
-### Step 4: Run Analysis
-Click **Run Analysis** to compute results.
-
-Review outputs:
-
-- **Top Protocols (All):** Ranked by composite score  
-- **Feasible Protocols:** Protocols that meet budget & resource constraints  
-- **Bar Chart:** Visual comparison of top scores  
-
----
-
-### Step 5: What-If Analysis
-Modify weights or constraints and re-run to see how recommendations change.
-
+**Interpretation:**
+- If “Budget binding = True,” the system used the full budget.
+- You can experiment by adjusting scenario factors or costs to see how results shift.
 ---
 
 ## 4. Troubleshooting
 
 | **Issue** | **Solution** |
-|----------|--------------|
-| No protocols in feasible set | Increase budget/capacity or adjust patient counts. |
-| Validation error on CSV upload | Check column names and numeric values; ensure format matches sample files. |
-| Port 8501 already in use | Streamlit automatically selects a free port and displays it. Use the new URL. |
+|------------|--------------|
+| `ModuleNotFoundError: yaml` | Run `pip install pyyaml` |
+| Forecast model shows flat line | Check that “year” column is numeric and continuous. |
+| Optimizer fails to run | Ensure PuLP is installed (`pip install pulp`) and all numeric inputs are valid. |
+| No feasible solution | Relax budget, staff-hour, or bed-day constraints. |
+
 
 ---
 
@@ -100,22 +115,25 @@ deactivate
 
 ## 6. Running Tests
 
-Verify model logic and optimizer filtering with:
+## 6. Running Tests
 
-pytest
+Run automated validation and model tests:
+
+pytest -q
 
 Expected output:
 
-tests/test_mcdm.py .        [50%]
-tests/test_optimizer.py .   [100%]
+tests/test_mcdm.py ....       [33%]
+tests/test_predict.py ....    [66%]
+tests/test_optimize.py ....   [100%]
 
-A dot . means the test passed.
+A dot `.` means the test passed.
+
 
 ## 7. Recommended Workflow
 
-   - Load sample or real data.
-   - Adjust weights to reflect management priorities.
-   - Enter realistic budget and capacity constraints.
-   - Run analysis and review top-ranked protocols.
-   - Use what-if analysis to explore alternate resource scenarios.
-   - Present results (including feasible set) to management for decision-making.
+   1. Open **Tab 1 (Evaluate Protocols)** – Explore current protocol performance.
+   2. Switch to **Tab 2 (Forecast Demand)** – Predict patient load for the next 3 years.
+   3. Move to **Tab 3 (Optimize Resources)** – Allocate resources based on predicted demand.
+   4. Adjust scenarios (Baseline / Optimistic / Pessimistic) for what-if analysis.
+   5. Export results or screenshots for reporting.
