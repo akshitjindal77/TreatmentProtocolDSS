@@ -147,6 +147,7 @@ with tabs[0]:
             top5["annual_staff_hours_total"] = top5["staff_hours_per_patient"]
             top5["annual_bed_days_total"] = top5["bed_days_per_patient"]
 
+
         stack_df = top5.melt(
             id_vars=["name"],
             value_vars=["annual_staff_hours_total", "annual_bed_days_total"],
