@@ -78,7 +78,6 @@ Implemented in `src/models/optimize_lp.py`:
   - Total cost and resource utilization KPIs
   - Visualization: allocation bar charts, donut charts for budget, and staff/bed utilization graphs.
 
-
 ---
 
 ## 6. User Interface
