@@ -19,6 +19,8 @@ from src.models.optimizer import apply_constraints
 # A2 new modules
 from src.models.predict import train_and_forecast
 from src.models.optimize_lp import optimize_allocation
+from src.models.scenarios import run_scenarios, scenario_summary
+from src.models.sensitivity import sensitivity_analysis
 
 st.set_page_config(page_title="Treatment Protocol DSS (A2)", layout="wide")
 
@@ -39,13 +41,21 @@ def load_default_data():
 protocols_df, cost_df = load_default_data()
 cost_params = cost_capacity_to_dict(cost_df)
 
-st.title("Treatment Protocol DSS – Assignment 2")
+st.title("Treatment Protocol DSS")
 
-tabs = st.tabs(["A1 – Rank & Feasibility", "A2 – Forecast", "A2 – Optimize"])
+tabs = st.tabs([
+    "Rank & Feasibility",
+    "Forecast",
+    "Optimize",
+    "Uncertainty",
+    "Scenarios",
+    "Sensitivity"
+])
+
 
 # ------------------- Tab 1: A1 functionality -------------------
 with tabs[0]:
-    st.subheader("A1 – Rank & Feasibility (with run button + richer analytics)")
+    st.subheader("Rank & Feasibility (with run button + richer analytics)")
 
     # --- Weights controls ---
     st.caption("Adjust management priorities. Weights auto-normalize to sum to 1.")
@@ -259,7 +269,8 @@ with tabs[1]:
                 fc_view["year"] = fc_view["year"].astype(int)
                 st.dataframe(fc_view, use_container_width=True)
 
-                # pass forecast total to Tab 3
+                # pass forecast results to other tabs
+                st.session_state["forecast_result"] = fr
                 st.session_state["forecast_total"] = int(fc_view["predicted_patients"].sum())
                 st.info(f"Total forecasted patients over next {horizon} years: **{st.session_state['forecast_total']}** (available in Optimize tab).")
 
@@ -289,7 +300,7 @@ with tabs[2]:
     _cap_cols[1].metric("Staff-Hours Cap", f"{cost_params['annual_staff_hours_capacity']:,.0f}")
     _cap_cols[2].metric("Bed-Days Cap", f"{cost_params['annual_bed_days_capacity']:,.0f}")
 
-    run_opt = st.button("🚀 Run Optimization", type="primary")
+    run_opt = st.button("Run Optimization", type="primary")
 
     if not run_opt:
         st.info("Set the forecasted total and choose a scenario, then click **Run Optimization**.")
@@ -378,3 +389,50 @@ with tabs[2]:
             except Exception as e:
                 st.error(str(e))
 
+
+with tabs[3]:
+    st.subheader("Uncertainty in Forecast (80% Prediction Interval)")
+
+    if "forecast_result" not in st.session_state:
+        st.info("Run the forecast in Tab 2 first.")
+    else:
+        fr = st.session_state["forecast_result"]
+        df = fr.forecast_df
+
+        st.dataframe(df, use_container_width=True)
+
+        chart = alt.Chart(df).mark_line(point=True).encode(
+            x="year:Q",
+            y="predicted_patients:Q"
+        )
+
+        band = alt.Chart(df).mark_area(opacity=0.3).encode(
+            x="year:Q",
+            y="lower_80:Q",
+            y2="upper_80:Q"
+        )
+
+        st.altair_chart(band + chart, use_container_width=True)
+
+with tabs[4]:
+    st.subheader("Scenario Analysis (5 Scenario Comparison)")
+
+    if "forecast_total" not in st.session_state:
+        st.info("Run forecasting first.")
+    else:
+        base = st.session_state["forecast_total"]
+        results = run_scenarios(protocols_df, cost_params, base)
+
+        summary = scenario_summary(results)
+        st.dataframe(summary, use_container_width=True)
+
+with tabs[5]:
+    st.subheader("Sensitivity Analysis (Tornado Inputs)")
+
+    if "forecast_total" not in st.session_state:
+        st.info("Run forecasting first.")
+    else:
+        base = st.session_state["forecast_total"]
+        df = sensitivity_analysis(protocols_df, cost_params, base)
+
+        st.dataframe(df, use_container_width=True)
