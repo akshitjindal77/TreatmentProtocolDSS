@@ -20,7 +20,7 @@ from src.models.optimizer import apply_constraints
 from src.models.predict import train_and_forecast
 from src.models.optimize_lp import optimize_allocation
 from src.models.scenarios import run_scenarios, scenario_summary
-from src.models.sensitivity import sensitivity_analysis
+from src.models.sensitivity import sensitivity_analysis, tornado_transform
 
 st.set_page_config(page_title="Treatment Protocol DSS (A2)", layout="wide")
 
@@ -422,9 +422,36 @@ with tabs[4]:
     else:
         base = st.session_state["forecast_total"]
         results = run_scenarios(protocols_df, cost_params, base)
-
         summary = scenario_summary(results)
+
+        st.write("### Scenario Table")
         st.dataframe(summary, use_container_width=True)
+
+        st.write("### Total Cost by Scenario")
+        cost_chart = (
+            alt.Chart(summary)
+            .mark_bar()
+            .encode(
+                x=alt.X("scenario:N", sort=None),
+                y=alt.Y("total_cost:Q"),
+                color="scenario:N",
+            )
+        )
+        st.altair_chart(cost_chart, use_container_width=True)
+
+        st.write("### Allocation vs Demand")
+        alloc_chart = (
+            alt.Chart(summary)
+            .mark_circle(size=150)
+            .encode(
+                x="demand:Q",
+                y="allocated:Q",
+                color="scenario:N",
+                tooltip=["scenario", "demand", "allocated"]
+            )
+        )
+        st.altair_chart(alloc_chart, use_container_width=True)
+
 
 with tabs[5]:
     st.subheader("Sensitivity Analysis (Tornado Inputs)")
@@ -432,7 +459,28 @@ with tabs[5]:
     if "forecast_total" not in st.session_state:
         st.info("Run forecasting first.")
     else:
-        base = st.session_state["forecast_total"]
-        df = sensitivity_analysis(protocols_df, cost_params, base)
+        base_demand = st.session_state["forecast_total"]
 
-        st.dataframe(df, use_container_width=True)
+        df_raw = sensitivity_analysis(protocols_df, cost_params, base_demand)
+        baseline_cost = df_raw[df_raw["parameter"] == "annual_budget"]["total_cost"].iloc[0]
+
+        df_tornado = tornado_transform(df_raw, baseline_cost)
+
+        st.write("### Sensitivity Table")
+        st.dataframe(df_raw, use_container_width=True)
+
+        st.write("### Tornado Chart (Δ Total Cost)")
+        
+        chart = (
+            alt.Chart(df_tornado)
+            .mark_bar()
+            .encode(
+                x=alt.X("delta_cost:Q", title="Change in Total Cost"),
+                y=alt.Y("parameter:N", sort='-x'),
+                color="change:N",
+                tooltip=["parameter", "change", "delta_cost"]
+            )
+        )
+
+        st.altair_chart(chart, use_container_width=True)
+
