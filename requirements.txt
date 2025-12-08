@@ -1,9 +1,20 @@
-streamlit==1.37.1
-pandas==2.2.2
+# --- Core DS Libraries ---
 numpy==1.26.4
-scikit-learn==1.5.1
-matplotlib==3.9.0
-pytest==8.3.3
-pulp==2.8.0
+pandas==2.2.2
 scipy==1.13.1
+scikit-learn==1.5.1
+
+# --- Optimization ---
+pulp==2.8.0
+
+# --- Web UI / Visualization ---
+streamlit==1.37.1
+altair==5.3.0
+matplotlib==3.9.0
+
+# --- Config & Utilities ---
 pyyaml==6.0.2
+
+# --- Testing ---
+pytest==8.3.3
+pytest-mock==3.12.0
