@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_squared_error, r2_score
-
+from scipy.stats import t as t_dist
 
 
 @dataclass
@@ -125,39 +125,46 @@ def train_and_forecast(
             )
 
     # --- predict future target ---
-    y_future = lr.predict(feat_future[feature_cols].to_numpy())
-    # safety: clamp negative predictions to 0 and round to ints for patient counts
-    y_future = np.maximum(0, y_future).round(0).astype(int)
+    X_future = feat_future[feature_cols].to_numpy()
+    y_future_mean = lr.predict(X_future)
+
+    # -------- Proper OLS prediction interval (accounts for design matrix) --------
+    # Build design matrices with intercept
+    X_train_design = np.column_stack([np.ones(len(X_train)), X_train])
+    X_future_design = np.column_stack([np.ones(len(X_future)), X_future])
+
+    # Inverse of X'X (pseudo-inverse for stability)
+    XtX_inv = np.linalg.pinv(X_train_design.T @ X_train_design)
+
+    # Residual-based sigma^2 estimate with correct degrees of freedom
+    y_train_pred = lr.predict(X_train)
+    residuals = y_train - y_train_pred
+    p = X_train_design.shape[1]  # parameters including intercept
+    df_resid = len(y_train) - p
+    sigma2 = float((residuals @ residuals) / max(df_resid, 1))
+
+    # t critical value for 80% PI (two-tailed)
+    alpha = 0.20
+    t_crit = float(t_dist.ppf(1.0 - alpha / 2.0, df=max(df_resid, 1)))
+
+    # Leverage term for each future point: h_i = x_i' (X'X)^(-1) x_i
+    leverage = np.einsum("ij,jk,ik->i", X_future_design, XtX_inv, X_future_design)
+
+    # Prediction standard error (includes noise and parameter uncertainty)
+    se_pred = np.sqrt(sigma2 * (1.0 + leverage))
+
+    lower = y_future_mean - t_crit * se_pred
+    upper = y_future_mean + t_crit * se_pred
 
     forecast_df = pd.DataFrame(
         {
             "year": future_years.astype(int),
-            "predicted_patients": y_future,
+            "predicted_patients": np.maximum(0.0, y_future_mean).round(0).astype(int),
+            "lower_80": np.maximum(0.0, lower).round(0).astype(int),
+            "upper_80": np.maximum(0.0, upper).round(0).astype(int),
         }
     )
 
-        # ---- Uncertainty quantification ----
-    # Compute standard error of the regression
-    y_train_pred = lr.predict(X_train)
-    residuals = y_train - y_train_pred
-    dof = len(y_train) - X_train.shape[1]  # degrees of freedom
-    mse = np.sum(residuals**2) / max(dof, 1)
-    se_reg = np.sqrt(mse)
-
-    # Compute prediction interval for future points
-    # z-score for 80% CI ≈ 1.28
-    z = 1.28
-
-    # Standard error of prediction for each future x
-    X_future = feat_future[feature_cols].to_numpy()
-    # Simplified: assume constant variance (acceptable for A3 minimum requirement)
-    se_pred = np.sqrt(se_reg**2 + se_reg**2)
-
-    lower = np.maximum(0, y_future - z * se_pred).astype(int)
-    upper = np.maximum(0, y_future + z * se_pred).astype(int)
-
-    forecast_df["lower_80"] = lower
-    forecast_df["upper_80"] = upper
 
     return ForecastResult(
         model_name="linear_regression",
