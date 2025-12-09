@@ -22,7 +22,7 @@ from src.models.optimize_lp import optimize_allocation
 from src.models.scenarios import run_scenarios, scenario_summary
 from src.models.sensitivity import sensitivity_analysis, tornado_transform
 
-st.set_page_config(page_title="Treatment Protocol DSS (A2)", layout="wide")
+st.set_page_config(page_title="Treatment Protocol DSS", layout="wide")
 
 # ---- Config ----
 CONFIG_PATH = Path("src/config/config.yaml")
@@ -454,17 +454,24 @@ with tabs[4]:
 
 
 with tabs[5]:
-    st.subheader("Sensitivity Analysis (Tornado Inputs)")
+    st.subheader("Sensitivity Analysis")
+    st.caption("Showing ±10% variation of key variables and their impact on total cost.")
 
     if "forecast_total" not in st.session_state:
         st.info("Run forecasting first.")
     else:
         base_demand = st.session_state["forecast_total"]
-
+        # Run sensitivity analysis
         df_raw = sensitivity_analysis(protocols_df, cost_params, base_demand)
-        baseline_cost = df_raw[df_raw["parameter"] == "annual_budget"]["total_cost"].iloc[0]
 
+        _, base_kpis = optimize_allocation(
+            protocols_df, cost_params, base_demand
+        )
+        baseline_cost = base_kpis["objective_total_cost"]
+
+        # Transform for tornado chart
         df_tornado = tornado_transform(df_raw, baseline_cost)
+
 
         st.write("### Sensitivity Table")
         st.dataframe(df_raw, use_container_width=True)
