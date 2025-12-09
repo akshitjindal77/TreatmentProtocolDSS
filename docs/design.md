@@ -1,7 +1,6 @@
 # Design Document - Treatment Protocol DSS
 
 ## 1. Overview
-
 This Decision Support System (DSS) integrates four analytical pillars:
 - **Multi-Criteria Scoring (A1):** Ranks treatment protocols using a weighted sum model.
 - **Predictive Analytics (A2):** Forecasts future patient demand using linear regression and proper OLS prediction intervals.
@@ -11,7 +10,6 @@ This Decision Support System (DSS) integrates four analytical pillars:
 The final system supports semi-structured decision-making, combining quantitative modeling with managerial judgment.
 
 ## 2. Why Semi-Structured
-
 This planning problem cannot be fully automated because decision-makers must:
 - Adjust weights for efficacy, cost, evidence, and availability.
 - Determine acceptable risk under budget and capacity limits.
@@ -22,17 +20,15 @@ This planning problem cannot be fully automated because decision-makers must:
 The DSS supports experimentation with model settings and resource assumptions, enabling informed managerial decisions.
 
 ## 3. Objectives
-
 The integrated system aims to:
 - Rank protocols transparently using multi-criteria scoring.
 - Identify feasible protocols under annual constraints.
 - Forecast patient demand and quantify uncertainty.
 - Optimize patient allocation using LP.
 - Provide decision-makers with prediction intervals, scenario comparison results, and sensitivity/tornado analysis.
-- Create a coherent workflow from data → prediction → optimization → robustness analysis.
+- Create a coherent workflow from data -> prediction -> optimization -> robustness analysis.
 
 ## 4. Data Management
-
 **Data Sources**
 - `protocols.csv`: Protocol attributes (efficacy, cost, staff hours, bed days, evidence level, availability).
 - `cost_capacity.csv`: Global constraints and unit costs (annual budget, staff-hour capacity, bed-day capacity, staff-hour cost, bed-day cost).
@@ -57,7 +53,7 @@ Implemented in `src/models/mcdm.py`:
 Implemented in `src/models/predict.py`:
 - Uses Linear Regression on `year`, `acuity_index`, `cost_index`.
 - Chronological train/test split (20% test).
-- Metrics: Rı, RMSE.
+- Metrics: R^2, RMSE.
 - 3-year ahead forecasting.
 - Proper OLS prediction intervals using design matrix, residual variance, inverse(X'X).
 - Outputs: forecast table, lower/upper prediction bands, line chart with confidence region.
@@ -109,7 +105,6 @@ Implemented in `src/models/sensitivity.py`:
 This identifies which inputs most strongly influence system performance.
 
 ## 6. User Interface
-
 Built in Streamlit (`src/ui/app.py`).
 
 **Tabs Overview**
@@ -122,37 +117,113 @@ Built in Streamlit (`src/ui/app.py`).
 
 The UI guides the user through the entire decision-making pipeline.
 
-## 7. Architecture Diagram
+## 7. File Architecture
+```
+finalproject/
+├─ src/
+│  ├─ data/
+│  ├─ models/
+│  │  ├─ mcdm.py
+│  │  ├─ predict.py
+│  │  ├─ optimize_lp.py
+│  │  ├─ scenarios.py
+│  │  └─ sensitivity.py
+│  └─ ui/
+│     └─ app.py
+├─ data/
+│  ├─ protocols.csv
+│  ├─ cost_capacity.csv
+│  └─ historical_demand.csv
+├─ docs/
+│  ├─ design.md
+│  ├─ reflection.md
+│  ├─ uncertainty_analysis.md
+│  └─ user_guide.md
+└─ src/config/config.yaml
+```
+
+## 8. System Architecture Diagram
 
 ```
-data/ (CSV files)
-   ↓
-src/data/loader.py → validation
-   ↓
-src/models/
-   ├─ mcdm.py          # scoring
-   ├─ predict.py       # forecasting + PI
-   ├─ optimize_lp.py   # LP allocation
-   ├─ scenarios.py     # scenario engine
-   └─ sensitivity.py   # sensitivity + tornado
-   ↓
-src/ui/app.py          # Streamlit UI
-   ↓
-Interactive Outputs: tables, KPIs, forecasts, uncertainty, scenarios, tornado charts
++----------------------+
+|      Data Files      |
+| -------------------  |
+| • protocols.csv      |
+| • cost_capacity.csv  |
+| • historical_demand  |
++----------+-----------+
+           |
+           v
++-------------------------+
+| Data Loading &          |
+| Validation              |
+| loader.py / validator.py|
++-----------+-------------+
+            |
+            v
++------------------------------------------------------------+
+|                    Analytical Models                       |
+|                                                            |
+| +----------------+  +----------------+  +-----------------+ |
+| | MCDM Scoring   |  | Forecasting    |  | Optimization    | |
+| | mcdm.py        |  | predict.py     |  | optimize_lp.py  | |
+| | - normalize    |  | - linear reg   |  | - LP model      | |
+| | - weighted sum |  | - OLS PI       |  | - cost & caps   | |
+| +----------------+  +----------------+  +-----------------+ |
++-----------+--------------+---------------------+-----------+
+            |              |                     |
+            v              v                     v
++----------------+  +----------------+  +--------------------+
+| Scenario Engine|  | Sensitivity    |  | KPI Computation &  |
+| scenarios.py   |  | sensitivity.py |  | Summaries          |
++----------------+  +----------------+  +--------------------+
+            \              \                     /
+             \              \                   /
+                             v
++------------------------------------------------------------+
+|                  Streamlit UI (app.py)                     |
+|                                                            |
+| Tabs:                                                      |
+|  1. Scoring (A1)                                           |
+|  2. Forecasting (A2)                                       |
+|  3. Optimization (A2)                                      |
+|  4. Uncertainty (A3)                                       |
+|  5. Scenario Analysis (A3)                                 |
+|  6. Sensitivity Analysis (A3)                              |
+|                                                            |
+| • Displays tables, charts, KPIs                            |
+| • Controls workflow state                                  |
+| • Enables what-if analysis                                 |
++------------------------------------------------------------+
 ```
 
-## 8. Algorithms Summary
+Data flows from CSV inputs through validation, into scoring/forecasting/optimization engines, with scenarios and sensitivity branching off the core models and all results surfaced in the Streamlit UI.
 
-| Component    | Technique                         | Output                               |
-|--------------|-----------------------------------|--------------------------------------|
-| Scoring      | Weighted Sum Model                | Ranked protocols                     |
-| Forecasting  | Linear Regression + OLS PI        | Forecasts & uncertainty bands        |
-| Optimization | Linear Programming (PuLP)         | Optimal patient allocation           |
-| Scenarios    | Multi-scenario optimization       | Comparative cost analysis            |
-| Sensitivity  | Parameter perturbation            | Tornado chart                        |
+## 9. System Architecture Flow
 
-## 9. Security and Privacy
+Data flows sequentially from raw inputs to scoring, forecasting, optimization, and robustness analysis:
+- Data files (`protocols.csv`, `cost_capacity.csv`, `historical_demand.csv`)
+- Loader/validator (`loader.py`, `validator.py`)
+- Analytical models:
+  - MCDM scoring (`mcdm.py`)
+  - Forecasting + PI (`predict.py`)
+  - Optimization (`optimize_lp.py`)
+  - Scenario engine (`scenarios.py`)
+  - Sensitivity engine (`sensitivity.py`)
+- Streamlit UI (`app.py`):
+  - Tabs: Scoring (A1), Forecasting (A2), Optimization (A2), Uncertainty (A3), Scenario Analysis (A3), Sensitivity Analysis (A3)
+  - Displays tables, charts, KPIs; controls workflow state; enables what-if analysis
 
+## 10. Algorithms Summary
+| Component    | Technique                  | Output                          |
+|--------------|----------------------------|---------------------------------|
+| Scoring      | Weighted Sum Model         | Ranked protocols                |
+| Forecasting  | Linear Regression + OLS PI | Forecasts & uncertainty bands   |
+| Optimization | Linear Programming (PuLP)  | Optimal patient allocation      |
+| Scenarios    | Multi-scenario optimization| Comparative cost analysis       |
+| Sensitivity  | Parameter perturbation     | Tornado chart                   |
+
+## 11. Security and Privacy
 - System uses sample, de-identified data only.
 - No patient-identifiable information is processed.
 - Runs entirely offline; no external APIs.
@@ -161,8 +232,7 @@ Interactive Outputs: tables, KPIs, forecasts, uncertainty, scenarios, tornado ch
   - `[browser]`
   - `gatherUsageStats = false`
 
-## 10. Extensibility
-
+## 12. Extensibility
 The modular architecture enables future enhancements:
 - Replace linear regression with ARIMA, Prophet, or Random Forest.
 - Add equipment or workforce skill constraints to LP.
@@ -170,6 +240,5 @@ The modular architecture enables future enhancements:
 - Add Monte Carlo simulation for deeper uncertainty modeling.
 - Replace tornado sensitivity with full global sensitivity analysis.
 
-## 11. Conclusion
-
-The integrated DSS now provides a complete analytical workflow: scoring → forecasting → optimization → robustness testing. It supports evidence-based decision-making and enables healthcare planners to evaluate not only what the optimal plan is, but how uncertain inputs or changes to assumptions may influence those recommendations.
+## 13. Conclusion
+The integrated DSS now provides a complete analytical workflow: scoring -> forecasting -> optimization -> robustness testing. It supports evidence-based decision-making and enables healthcare planners to evaluate not only what the optimal plan is, but how uncertain inputs or changes to assumptions may influence those recommendations.
