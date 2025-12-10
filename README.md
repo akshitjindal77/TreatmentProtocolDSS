@@ -57,6 +57,25 @@ Then open the local URL (usually http://localhost:8501).
 ```bash
 pytest
 ```
+## Screenshots
+
+### Overall App Interface
+<img src="docs/screens/app_overview.png" width="800">
+
+### Protocol Scoring (MCDM)
+<img src="docs/screens/mcdm.png" width="800">
+
+### Forecasting with Prediction Intervals
+<img src="docs/screens/forecast_pi.png" width="800">
+
+### Optimization Results and KPIs
+<img src="docs/screens/optimization_kpis.png" width="800">
+
+### Scenario Analysis (Best, Baseline, Worst)
+<img src="docs/screens/scenario_table.png" width="800">
+
+### Sensitivity Analysis (Tornado Chart)
+<img src="docs/screens/tornado_chart.png" width="800">
 
 ## Data and Config
 - Default paths are set in `src/config/config.yaml`.
@@ -68,6 +87,17 @@ pytest
 - `docs/reflection.md` — course reflection (A3)
 - `docs/uncertainty_analysis.md` — prediction intervals and impact
 - `docs/user_guide.md` — optional usage walkthrough
+
+## Dependency Versions
+- streamlit 1.37.1
+- pandas 2.2.2
+- numpy 1.26.4
+- scikit-learn 1.5.1
+- scipy 1.13.1
+- pulp 2.8.0
+- altair 5.3.0
+- pyyaml 6.0.2
+- pytest 8.3.3
 
 ## Author
 - Akshit Jindal
